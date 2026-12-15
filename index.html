@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b2420">
+<title>도원의 깃발</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="960" height="540"></canvas>
+
+  <!-- 첫 화면 -->
+  <section id="scrTitle" class="scr">
+    <img class="bgimg" src="img/bg_title.jpg" alt="">
+    <div class="titleBox">
+      <h1>도원의 깃발</h1>
+      <p class="sub">유비 이야기 · 제1부</p>
+    </div>
+    <div class="titleBtns">
+      <button id="btnContinue" class="big" hidden><span><span id="contName"></span> 이어하기 ▶</span><small id="contSub"></small></button>
+      <button id="btnStart" class="big">시작</button>
+      <button id="btnOther" class="link" hidden>다른 사람</button>
+    </div>
+    <div class="corner"><button id="tSound" class="chip">소리 켜짐</button><span id="offline" class="note"></span><span id="ver" class="note"></span></div>
+  </section>
+
+  <!-- 누가 할까요 -->
+  <section id="scrWho" class="scr paper" hidden>
+    <h2>누가 할까요?</h2>
+    <div id="slots" class="slots"></div>
+    <button id="btnWhoBack" class="link">← 처음으로</button>
+  </section>
+
+  <!-- 새 이름·난이도 -->
+  <section id="scrName" class="scr paper" hidden>
+    <h2>이름과 난이도</h2>
+    <input id="nameInput" maxlength="6" placeholder="이름 (6글자까지)" autocomplete="off">
+    <p id="nameErr" class="err"></p>
+    <div class="diffRow">
+      <button id="btnEasy" class="big diff">쉬움<small>아이도 끝까지</small></button>
+      <button id="btnNormal" class="big diff">보통<small>전략을 잘 짜야 해요</small></button>
+    </div>
+    <button id="btnNameBack" class="link">← 돌아가기</button>
+  </section>
+
+  <!-- 이야기 -->
+  <section id="scrStory" class="scr" hidden>
+    <img id="storyBg" class="bgimg" alt="">
+    <button id="btnSkip" class="chip skip">넘기기 ▶▶</button>
+    <div id="talk" class="talk">
+      <img id="talkFace" class="face" alt="">
+      <div class="talkBody"><b id="talkWho"></b><p id="talkText"></p></div>
+      <span class="tapHint">눌러서 계속 ▼</span>
+    </div>
+  </section>
+
+  <!-- 출전 준비 -->
+  <section id="scrPrep" class="scr paper" hidden>
+    <div class="prepHead"><h2 id="prepTitle"></h2><span id="prepGoal" class="goal"></span><span class="gold">💰 <b id="prepGold">0</b></span></div>
+    <p class="hint">나갈 장수를 눌러 고르세요 (<b id="prepCount"></b>)</p>
+    <div id="prepList" class="cards"></div>
+    <div class="prepBtns">
+      <button id="btnShop" class="mid">상점</button>
+      <button id="btnEquip" class="mid">장비</button>
+      <button id="btnGo" class="big">출전 ▶</button>
+    </div>
+  </section>
+
+  <!-- 상점 -->
+  <section id="scrShop" class="scr paper" hidden>
+    <div class="prepHead"><h2>상점</h2><span class="gold">💰 <b id="shopGold">0</b></span></div>
+    <div id="shopList" class="shop"></div>
+    <button id="btnShopBack" class="big">다 샀어요 ✓</button>
+  </section>
+
+  <!-- 장비 -->
+  <section id="scrEquip" class="scr paper" hidden>
+    <div class="prepHead"><h2>장비</h2><span class="note">장수를 고르고, 아래에서 끼울 물건을 누르세요</span></div>
+    <div id="eqUnits" class="eqUnits"></div>
+    <div id="eqDetail" class="eqDetail"></div>
+    <button id="btnEquipBack" class="big">다 했어요 ✓</button>
+  </section>
+
+  <!-- 전투 위에 얹는 것 -->
+  <div id="hud" class="hud" hidden>
+    <div class="topbar"><span id="hudName"></span><span id="hudTurn"></span><span id="hudGoal"></span></div>
+    <div id="unitCard" class="unitCard" hidden></div>
+    <div id="actMenu" class="actMenu" hidden>
+      <button id="aAttack">공격</button><button id="aSkill">책략</button><button id="aTool">도구</button><button id="aWait">대기</button><button id="aCancel" class="cancel">취소</button>
+    </div>
+    <div id="subMenu" class="actMenu sub" hidden></div>
+    <div id="fcCard" class="fcCard" hidden></div>
+    <div class="botbar">
+      <button id="btnInfo" class="chip">정보</button>
+      <button id="btnMenu" class="chip">≡</button>
+      <button id="btnEnd" class="mid endBtn">턴 끝 ▶</button>
+    </div>
+    <div id="banner" class="banner" hidden></div>
+    <div id="guide" class="guide" hidden></div>
+  </div>
+
+  <!-- 결과 -->
+  <section id="scrResult" class="scr dim" hidden>
+    <div class="panel">
+      <h2 id="resTitle"></h2>
+      <div id="resBody"></div>
+      <button id="btnResNext" class="big">다음 ▶</button>
+      <button id="btnResHome" class="link" hidden>첫 화면</button>
+    </div>
+  </section>
+
+  <!-- 전투 메뉴 -->
+  <section id="scrMenu" class="scr dim" hidden>
+    <div class="panel">
+      <h2>잠깐 멈춤</h2>
+      <p class="note">전투는 행동할 때마다 저장돼요. 언제 꺼도 이어할 수 있어요.</p>
+      <button id="btnMenuBack" class="big">계속하기</button>
+      <button id="btnRetry" class="mid">이 전투 처음부터</button>
+      <button id="btnMenuHome" class="link">첫 화면으로</button>
+    </div>
+  </section>
+
+  <section id="scrConfirm" class="scr dim" hidden>
+    <div class="panel"><p id="cfText"></p><button id="cfYes" class="big">네</button><button id="cfNo" class="link">아니요</button></div>
+  </section>
+
+  <div id="saveFail" class="saveFail" hidden><span id="saveMsg"></span><button id="btnSaveRetry" class="chip">다시 저장</button></div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+<div id="rotate" class="rotate"><div>📱↻<p>폰을 <b>가로</b>로 돌려 주세요</p></div></div>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
