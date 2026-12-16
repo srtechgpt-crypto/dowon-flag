@@ -8,10 +8,10 @@ import { STORY } from './data/story.js';
 import { OFFICERS, CLASSES } from './data/units.js';
 import { ITEMS, SHOP_BY_CH, BAG_MAX } from './data/items.js';
 import { makeBattle } from './rules.js';
-import { BattleView, W, H, FACE } from './view.js';
+import { BattleView, W, H, FACE, PIXEL_FILES } from './view.js';
 import { initAudio, sfx, setSound, suspendAudio, resumeAudio } from './audio.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const $ = (id) => document.getElementById(id);
 const stageEl = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -129,9 +129,13 @@ const whoName = (k) => (OFFICERS[k] ? OFFICERS[k].name : NAMES[k] ?? k);
 const imgCache = new Map();
 function img(src) {
   let e = imgCache.get(src);
-  if (!e) { const im = new Image(); e = { im, ok: false }; im.onload = () => { e.ok = true; }; im.src = src; imgCache.set(src, e); }
+  // 못 읽은 그림은 5초 뒤, 15초가 지나도 답이 없는 그림도 다시 시도(⑦ 중)
+  if (e && !e.ok && ((e.fail && Date.now() - e.fail > 5000) || (!e.fail && Date.now() - e.start > 15000))) e = null;
+  if (!e) { const im = new Image(); const ne = { im, ok: false, fail: 0, start: Date.now() }; e = ne; im.onload = () => { ne.ok = true; }; im.onerror = () => { ne.fail = Date.now(); }; im.src = src; imgCache.set(src, ne); }
   return e.ok ? e.im : null;
 }
+// 전투 도트 그림은 앱을 켤 때 미리 읽어 둔다(못 읽으면 다음에 다시 시도)
+for (const f of PIXEL_FILES) img(f);
 
 let mode = 'title';
 let curId = null;

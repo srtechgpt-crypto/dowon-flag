@@ -72,16 +72,86 @@ function drawTile(g, ch, x, y, T, r) {
     g.strokeStyle = '#4e3a26'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(X + T * 0.12, Y + T * i / 5 + 2); g.lineTo(X + T * 0.88, Y + T * i / 5 + 2); g.stroke(); }
   }
 }
-function mapImage(st, T) {
+// 도트 타일(img/t_*.png, 32×32). 그림이 아직 없으면 그 칸만 손그림(drawTile)으로 — 하나 빠져도 전투는 그대로
+export const TILE_FILES = ['grass', 'dirt', 'forest1', 'forest2', 'mount1', 'mount2', 'village1', 'village2',
+  'stone', 'gate', 'water', 'bridge', 'wall'].map((n) => `img/t_${n}.png`);
+// 유닛 도트 그림(img/p_*.png) — spriteKey가 돌려주는 이름 전부
+export const PIXEL_KEYS = ['liubei', 'lord2', 'guanyu', 'zhangfei', 'jianyong', 'zhaoyun', 'taishici', 'sunqian', 'mizhu', 'gongsun',
+  'caocao', 'rebelboss', 'huaxiong', 'lubu', 'guanhai', 'jiling', 'chengong', 'gaoshun', 'liudai', 'wangzhong', 'xiahoudun',
+  'rebel', 'rebelA', 'inf', 'inf2', 'cav', 'cav2', 'arc', 'arc2', 'str'];
+export const PIXEL_FILES = [...TILE_FILES, ...PIXEL_KEYS.map((k) => `img/p_${k}.png`)];
+const ROADLIKE = 'rbgcv';
+export function cellTiles(st, x, y) {
+  const ch = st.map[y][x], alt = (x + y) % 2 ? 2 : 1;
+  const at = (X, Y) => (Y < 0 || Y >= st.map.length || X < 0 || X >= st.map[0].length) ? null : st.map[Y][X];
+  switch (ch) {
+    case 'f': return [`forest${alt}`];
+    case 'm': return [`mount${alt}`];
+    case 'v': return [`village${alt}`];
+    case 'c': return ['stone'];
+    case 'g': return ['gate'];
+    case '#': return ['wall'];
+    case 'w': return ['water'];
+    case 'b': { const rl = (t) => t !== null && ROADLIKE.includes(t); const v = rl(at(x, y - 1)) || rl(at(x, y + 1)); return ['water', v ? 'bridge|v' : 'bridge']; }
+    case 'r': {
+      const link = (X, Y) => { const t = at(X, Y); return t === null || ROADLIKE.includes(t); };
+      return ['grass', `road|${link(x, y - 1) ? 1 : 0}${link(x + 1, y) ? 1 : 0}${link(x, y + 1) ? 1 : 0}${link(x - 1, y) ? 1 : 0}`];
+    }
+    default: return ['grass'];
+  }
+}
+function drawPixelCell(g, st, x, y, T, get) {
+  const parts = cellTiles(st, x, y), X = x * T, Y = y * T;
+  for (const p of parts) {
+    const [name, opt] = p.split('|');
+    if (name === 'road') {
+      const im = get('img/t_dirt.png'); if (!im) return false;
+      const w = Math.round(T * 0.46), o = Math.round((T - w) / 2), [n, e, s, wst] = opt.split('').map(Number);
+      const rects = [[o, o, w, w]];
+      if (n) rects.push([o, 0, w, o]); if (s) rects.push([o, o + w, w, T - o - w]);
+      if (wst) rects.push([0, o, o, w]); if (e) rects.push([o + w, o, T - o - w, w]);
+      for (const [rx, ry, rw, rh] of rects) g.drawImage(im, rx * 32 / T, ry * 32 / T, rw * 32 / T, rh * 32 / T, X + rx, Y + ry, rw, rh);
+      continue;
+    }
+    const im = get(`img/t_${name}.png`); if (!im) return false;
+    if (opt === 'v') { g.save(); g.translate(X + T / 2, Y + T / 2); g.rotate(Math.PI / 2); g.drawImage(im, -T / 2, -T / 2, T, T); g.restore(); }
+    else g.drawImage(im, X, Y, T, T);
+  }
+  return true;
+}
+// 지도 한 장을 그린다. get(src) → 읽힌 Image|null. 반환: { c: canvas, done: 도트로 그린 칸 수 }
+// 그리기용 지도: 길이 대각선으로만 이어진 곳은 모퉁이 풀밭 한 칸에 길을 이어 그린다(규칙 지도는 그대로)
+function drawMap(map) {
+  const m = map.map((row) => row.split('')), H = m.length, W = m[0].length;
+  const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? null : map[y][x];
+  const road = (t) => t === 'r' || t === 'b' || t === 'g';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (at(x, y) !== 'r') continue;
+    for (const [dx, dy] of [[1, 1], [-1, 1]]) {
+      if (at(x + dx, y + dy) !== 'r' || road(at(x + dx, y)) || road(at(x, y + dy))) continue;
+      if (at(x + dx, y) === '.') m[y][x + dx] = 'r'; else if (at(x, y + dy) === '.') m[y + dy][x] = 'r';
+    }
+  }
+  return m.map((row) => row.join(''));
+}
+function mapImage(st0, T, get = () => null) {
+  const st = { map: drawMap(st0.map) };
   const c = document.createElement('canvas');
   const Wn = st.map[0].length, Hn = st.map.length;
   c.width = Wn * T; c.height = Hn * T;
   const g = c.getContext('2d'), r = rnd(12345);
-  for (let y = 0; y < Hn; y++) for (let x = 0; x < Wn; x++) drawTile(g, st.map[y][x], x, y, T, r);
-  g.strokeStyle = 'rgba(60,45,30,0.12)'; g.lineWidth = 1;
+  g.imageSmoothingEnabled = false;
+  let done = 0;
+  for (let y = 0; y < Hn; y++) for (let x = 0; x < Wn; x++) {
+    // 손그림을 먼저 깔고(그림이 없을 때 대신), 도트가 다 있으면 그 위에 덮는다
+    const save = r();
+    if (drawPixelCell(g, st, x, y, T, get)) done++;
+    else { const rr = rnd(Math.floor(save * 1e9) + 1); drawTile(g, st.map[y][x], x, y, T, rr); }
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 1;
   for (let x = 0; x <= Wn; x++) { g.beginPath(); g.moveTo(x * T + 0.5, 0); g.lineTo(x * T + 0.5, Hn * T); g.stroke(); }
   for (let y = 0; y <= Hn; y++) { g.beginPath(); g.moveTo(0, y * T + 0.5); g.lineTo(Wn * T, y * T + 0.5); g.stroke(); }
-  return c;
+  return { c, done };
 }
 
 // ---------- 전투 화면 ----------
@@ -93,7 +163,8 @@ export class BattleView {
     const Wn = st.map[0].length, Hn = st.map.length;
     this.T = Math.round(Math.max(48, Math.min(72, Math.min(W / Wn, (H - TOP) / Hn))));
     this.mapW = Wn * this.T; this.mapH = Hn * this.T;
-    this.img = mapImage(st, this.T);
+    this.cells = Wn * Hn;
+    this.remap();
     this.cam = { x: 0, y: 0 }; this.clampCam();
     const lord = st.units.find((u) => u.key === 'liubei');
     if (lord) this.centerOn(lord.x, lord.y);
@@ -105,6 +176,11 @@ export class BattleView {
   }
   destroy() { this.dead = true; $('hud').hidden = true; this.hideMenus(); this.cv.onpointerdown = this.cv.onpointermove = this.cv.onpointerup = null; }
 
+  // 지도 그림은 이 화면이 가진다. 도트 타일이 더 읽힐 때마다 다시 그림(다 그렸으면 멈춤)
+  remap() {
+    const m = mapImage(this.st, this.T, (src) => this.h.img(src));
+    this.img = m.c; this.mapDone = m.done;
+  }
   clampCam() {
     const vw = W, vh = H - TOP;
     this.cam.x = this.mapW <= vw ? -(vw - this.mapW) / 2 : Math.max(0, Math.min(this.mapW - vw, this.cam.x));
@@ -118,6 +194,12 @@ export class BattleView {
   draw(dt) {
     this.t += dt / 1000;
     const g = this.g, T = this.T;
+    // 도트 타일이 새로 읽혔을 때만 지도를 다시 그림(⑦ 하: 상태가 그대로면 다시 그리지 않음)
+    if (this.mapDone < this.cells && (this.remapAt = (this.remapAt || 0) + dt) > 500) {
+      this.remapAt = 0;
+      const have = TILE_FILES.filter((f) => this.h.img(f)).length;
+      if (have !== this.tilesHave) { this.tilesHave = have; this.remap(); }
+    }
     g.fillStyle = '#2b2420'; g.fillRect(0, 0, W, H);
     g.drawImage(this.img, -this.cam.x, TOP - this.cam.y);
     const st = this.ds;
@@ -131,6 +213,7 @@ export class BattleView {
     // 장수(위 줄부터)
     const list = st.units.filter((u) => !u.out || u.fade > 0).sort((a, b) => a.y - b.y);
     for (const u of list) this.drawUnit(u);
+    for (const u of list) this.drawBars(u);
     // 떠오르는 숫자
     for (const f of this.fx) {
       f.t += dt; const k = f.t / f.life;
@@ -161,15 +244,20 @@ export class BattleView {
     g.fillStyle = sideCol; g.globalAlpha *= 0.85;
     g.beginPath(); g.ellipse(sx + T / 2, sy + T * 0.86, T * 0.36, T * 0.12, 0, 0, Math.PI * 2); g.fill();
     g.globalAlpha /= 0.85;
-    const im = this.h.img(`img/u_${spriteKey(u)}.png`);
+    const key = spriteKey(u);
+    const pix = this.h.img(`img/p_${key}.png`);
+    const im = pix || this.h.img(`img/u_${key}.png`);
     const done = u.done && u.side === 'p' && this.ds.phase === 'p';
     if (done) g.filter = 'grayscale(0.85) brightness(0.9)';
     if (im) {
-      const hgt = T * 1.18, wid = im.width * hgt / im.height;
-      const bob = u.side === this.ds.phase && !u.done ? Math.sin(this.t * 4 + px) * 1.2 : 0;
+      // 도트(48×48, 발끝 맨 아래 줄): 배율 T/32, 발을 칸 아래쪽에. 옛 그림: 높이 T*1.18
+      const hgt = pix ? 48 * T / 32 : T * 1.18, wid = pix ? hgt : im.width * hgt / im.height;
+      const foot = pix ? T * 0.94 : T * 0.9;
+      const bob = u.side === this.ds.phase && !u.done ? Math.sin(this.t * 4 + px) * (pix ? 1.5 : 1.2) : 0;
       g.save();
+      g.imageSmoothingEnabled = !pix;
       if (u.side === 'e') { g.translate(sx + T / 2, 0); g.scale(-1, 1); g.translate(-(sx + T / 2), 0); }
-      g.drawImage(im, sx + T / 2 - wid / 2, sy + T * 0.9 - hgt + bob, wid, hgt);
+      g.drawImage(im, Math.round(sx + T / 2 - wid / 2), Math.round(sy + foot - hgt + (pix ? Math.round(bob) : bob)), wid, hgt);
       g.restore();
     } else {
       g.fillStyle = sideCol; g.beginPath(); g.arc(sx + T / 2, sy + T / 2, T * 0.34, 0, Math.PI * 2); g.fill();
@@ -178,15 +266,22 @@ export class BattleView {
     }
     g.filter = 'none';
     if (u.hit > 0) { g.globalAlpha = Math.min(1, u.hit); g.fillStyle = 'rgba(255,60,40,0.45)'; g.fillRect(sx + 4, sy + 4, T - 8, T - 8); g.globalAlpha = 1; }
+    g.restore();
+  }
+
+  drawBars(u) {
+    if (u.out) return;
+    const g = this.g, T = this.T;
+    const px = u.ax ?? u.x, py = u.ay ?? u.y;
+    const sx = px * T - this.cam.x, sy = py * T - this.cam.y + TOP;
     // 체력 막대
-    if (!u.out) {
+    {
       const max = statsOf(u).hp, w = T * 0.8;
       g.fillStyle = 'rgba(30,24,20,0.75)'; g.fillRect(sx + T * 0.1, sy + T - 7, w, 6);
       g.fillStyle = u.side === 'e' ? '#d9533f' : u.side === 'a' ? '#6aa67a' : '#5aa0d8';
       g.fillRect(sx + T * 0.1 + 1, sy + T - 6, (w - 2) * Math.max(0, u.hp) / max, 4);
     }
     if (u.boss && !u.out) this.flag(sx + T * 0.86, sy + T * 0.5, T * 0.6, '#a8322b');
-    g.restore();
   }
 
   // ---------- 누르기 ----------
