@@ -19,7 +19,7 @@
     <img class="bgimg" src="img/bg_title.jpg" alt="">
     <div class="titleBox">
       <h1>도원의 깃발</h1>
-      <p class="sub">유비 이야기 · 제1부</p>
+      <p class="sub">도원결의에서 오장원까지 · 전 50장</p>
     </div>
     <div class="titleBtns">
       <button id="btnContinue" class="big" hidden><span><span id="contName"></span> 이어하기 ▶</span><small id="contSub"></small></button>
@@ -65,42 +65,83 @@
     <p class="hint">나갈 장수를 눌러 고르세요 (<b id="prepCount"></b>)</p>
     <div id="prepList" class="cards"></div>
     <div class="prepBtns">
-      <button id="btnShop" class="mid">상점</button>
-      <button id="btnEquip" class="mid">장비</button>
+      <button id="btnToTown" class="mid">◀ 마을로</button>
+      <button id="btnEquip" class="mid">장수 (장비·소지품)</button>
       <button id="btnGo" class="big">출전 ▶</button>
     </div>
   </section>
 
-  <!-- 상점 -->
-  <section id="scrShop" class="scr paper" hidden>
-    <div class="prepHead"><h2>상점</h2><span class="gold">💰 <b id="shopGold">0</b></span></div>
-    <div id="shopList" class="shop"></div>
-    <button id="btnShopBack" class="big">다 샀어요 ✓</button>
+  <!-- 마을(v1.2): 유비를 직접 걸려 건물 문으로 들어감. 성문 = 출전 준비 -->
+  <section id="scrTown" class="scr" hidden>
+    <canvas id="townCv" width="960" height="540"></canvas>
+    <div class="townHead"><h2 id="townName"></h2><span class="gold">💰 <b id="townGold">0</b></span><button id="btnTownGo" class="townGo">출전 준비 ▶<small id="townNext"></small></button></div>
+    <div id="townPad" class="townPad" aria-label="방향 패드">
+      <button data-dir="up" aria-label="위로">▲</button><button data-dir="left" aria-label="왼쪽으로">◀</button><button data-dir="right" aria-label="오른쪽으로">▶</button><button data-dir="down" aria-label="아래로">▼</button>
+    </div>
+    <div class="townHelp" id="townHelp">땅을 누르거나 ◀▲▶▼로 걸어요</div>
+    <div class="townQuest" id="townQuest" hidden></div>
+    <div id="townTalk" class="bTalk townTalk" hidden><img id="tTalkFace" alt=""><div class="talkBody"><b id="tTalkWho"></b><p id="tTalkText"></p></div><span class="tapHint">눌러서 계속 ▼</span></div>
   </section>
 
-  <!-- 장비 -->
-  <section id="scrEquip" class="scr paper" hidden>
-    <div class="prepHead"><h2>장비</h2><span class="note">장수를 고르고, 아래에서 끼울 물건을 누르세요</span></div>
-    <div id="eqUnits" class="eqUnits"></div>
-    <div id="eqDetail" class="eqDetail"></div>
-    <button id="btnEquipBack" class="big">다 했어요 ✓</button>
+  <!-- 가게·주막·게시판·행상인: 같은 틀(scrIn) -->
+  <section id="scrIn" class="scr paper inner" hidden>
+    <div class="inHead"><h2 id="inTitle"></h2><span class="gold">💰 <b id="inGold">0</b></span></div>
+    <div id="inTabs" class="tabs"></div>
+    <div id="inList" class="goods"></div>
+    <div class="inFoot"><span id="inNote" class="note"></span><button id="btnInBack" class="big">◀ 돌아가기</button></div>
+  </section>
+
+  <!-- 장수 화면(v1.1): 큰 초상화 · 장비칸 3 · 소지품 4 · 부대 창고 -->
+  <section id="scrOfficer" class="scr paper inner" hidden>
+    <div class="offTop"><button id="offPrev" class="arrow">◀</button><h2 id="offName"></h2><button id="offNext" class="arrow">▶</button></div>
+    <div class="offBody">
+      <div class="pane">
+        <div class="offHead"><img id="offFace" class="offFace" alt=""><div><div id="offCls" class="offCls"></div><div class="bar"><i id="offExp"></i></div><div id="offExpT" class="note"></div></div></div>
+        <div id="offSt" class="st"></div>
+        <div id="offSkills" class="offSkills"></div>
+        <div class="promoRow"><img id="offClsImg" class="clsPix" alt=""><button id="offPromo" class="mid small" hidden></button></div>
+      </div>
+      <div class="pane">
+        <h3>장비</h3>
+        <div id="offEq" class="eqSlots"></div>
+        <h3>소지품 <small>(전투에 들고 가요)</small></h3>
+        <div id="offPouch" class="pouch"></div>
+      </div>
+      <div class="pane">
+        <h3>부대 창고</h3>
+        <div id="offStore" class="store"></div>
+      </div>
+    </div>
+    <div id="offPick" class="offPick"><span id="offPickText" class="note">물건을 누르면 여기에서 장착하거나 소지품에 넣어요</span><span id="offPickBtns"></span></div>
+    <div class="inFoot"><span></span><button id="btnOffBack" class="big">다 했어요 ✓</button></div>
   </section>
 
   <!-- 전투 위에 얹는 것 -->
   <div id="hud" class="hud" hidden>
-    <div class="topbar"><span id="hudName"></span><span id="hudTurn"></span><span id="hudGoal"></span></div>
+    <div class="topbar"><span id="hudName"></span><span id="hudTurn"></span><span id="hudSky"></span><span id="hudGoal"></span></div>
     <div id="unitCard" class="unitCard" hidden></div>
     <div id="actMenu" class="actMenu" hidden>
-      <button id="aAttack">공격</button><button id="aSkill">책략</button><button id="aTool">도구</button><button id="aWait">대기</button><button id="aCancel" class="cancel">취소</button>
+      <button id="aAttack">공격</button><button id="aDuel" class="duelBtn">일기토!</button><button id="aPersuade" class="talkBtn">설득</button><button id="aSkill">기술</button><button id="aTool">도구</button><button id="aWait">대기</button><button id="aCancel" class="cancel">취소</button>
     </div>
     <div id="subMenu" class="actMenu sub" hidden></div>
     <div id="fcCard" class="fcCard" hidden></div>
+    <div id="duelBox" class="duelBox" hidden>
+      <h3 id="dTitle">일기토</h3>
+      <div class="duelFaces">
+        <div class="dSide a"><img id="dFaceA" alt=""><b id="dNameA"></b></div>
+        <div id="dVs" class="dVs">VS</div>
+        <div class="dSide b"><img id="dFaceB" alt=""><b id="dNameB"></b></div>
+      </div>
+      <p id="dLog" class="dLog"></p>
+      <div id="dEnd" class="dEnd"><button id="dOk" class="big">겨룬다!</button><button id="dCancel" class="mid">다른 행동</button></div>
+    </div>
     <div class="botbar">
       <button id="btnInfo" class="chip">정보</button>
       <button id="btnMenu" class="chip">≡</button>
       <button id="btnEnd" class="mid endBtn">턴 끝 ▶</button>
     </div>
     <div id="banner" class="banner" hidden></div>
+    <div id="bTalk" class="bTalk" hidden><img id="bTalkFace" alt=""><div class="talkBody"><b id="bTalkWho"></b><p id="bTalkText"></p></div><span class="tapHint">눌러서 계속 ▼</span></div>
     <div id="guide" class="guide" hidden></div>
   </div>
 
@@ -120,8 +161,25 @@
       <h2>잠깐 멈춤</h2>
       <p class="note">전투는 행동할 때마다 저장돼요. 언제 꺼도 이어할 수 있어요.</p>
       <button id="btnMenuBack" class="big">계속하기</button>
+      <button id="btnTips" class="mid">전투 요령</button>
+      <button id="btnDuel" class="mid">대결 화면: 켜짐</button>
       <button id="btnRetry" class="mid">이 전투 처음부터</button>
       <button id="btnMenuHome" class="link">첫 화면으로</button>
+    </div>
+  </section>
+
+  <section id="scrTips" class="scr dim" hidden>
+    <div class="panel tips">
+      <h2>전투 요령</h2>
+      <dl>
+        <dt>밀치기 · 당기기</dt><dd>적을 한 칸 옮겨요. 우리 편 둘 사이에 끼우면 협공, 막히면 부딪혀 다쳐요.</dd>
+        <dt>경계</dt><dd>보병·궁병이 써요. 사거리에 새로 들어온 적을 먼저 쳐요. 밀어 넣어도 쳐요.</dd>
+        <dt>불과 바람</dt><dd>숲의 적에게 불을 쓰면 숲이 타고, 바람 쪽 숲으로 번져요. 주황 점선이 다음에 탈 칸이에요.</dd>
+        <dt>화약통</dt><dd>곁에 불을 쓰거나 적을 밀어 부딪히면 터져요. 우리 편도 다치니 조심해요.</dd>
+        <dt>비와 벼락</dt><dd>비가 오면 불은 못 쓰고 벼락을 쓸 수 있어요. 웅덩이에 선 적끼리는 벼락이 이어져요.</dd>
+        <dt>진형</dt><dd>넷이 네모로 서면 「방」, 받는 피해가 줄어요. 셋이 화살촉으로 서서 차례를 시작하면 「봉」, 공격이 세져요.</dd>
+      </dl>
+      <button id="btnTipsOk" class="big">알겠어요</button>
     </div>
   </section>
 

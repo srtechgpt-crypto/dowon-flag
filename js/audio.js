@@ -1,4 +1,4 @@
-// 도원의 깃발 — 짧은 효과음(코드로 합성, 파일·음악 없음, ⑤ #12)
+// 도원의 깃발 — 짧은 효과음(코드로 합성) + 배경음악(v2.6, snd/*.ogg, tools/build_music.py로 직접 만든 곡)
 let ac = null, master = null, on = true;
 const lastPlay = {};
 
@@ -8,8 +8,29 @@ export function initAudio() {
   if (!AC) return;
   ac = new AC();
   master = ac.createGain(); master.gain.value = on ? 0.45 : 0; master.connect(ac.destination);
+  music(want);
 }
-export function setSound(v) { on = !!v; if (master) master.gain.value = on ? 0.45 : 0; }
+export function setSound(v) { on = !!v; if (master) master.gain.value = on ? 0.45 : 0; music(want); }
+// 배경음악: 한 곡만 기억하고(메모리), 바뀔 때 서서히 줄였다 켬. 못 읽으면 조용히 넘어감
+export const TRACKS = ['title', 'town', 'story', 'battle', 'boss', 'sad', 'end'];
+let want = null, musicOn = true, now = null, cur = null, req = 0;   // now = 지금(또는 읽는 중인) 곡, cur = { src, g }
+function fadeOut() { if (!cur) return; const c = cur, t = ac.currentTime; cur = null; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, 0.25); c.src.stop(t + 1.2); }
+export function setMusic(v) { musicOn = !!v; music(want); }
+export function music(name) {
+  want = name;
+  if (!ac) return;
+  const go = on && musicOn && TRACKS.includes(name) ? name : null;
+  if (go === now) return;
+  now = go; const my = ++req; fadeOut();
+  if (!go) return;
+  fetch(`snd/${go}.ogg`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((buf) => {
+    if (my !== req) return;                                    // 읽는 사이 다른 곡으로 바뀜
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(0.55, ac.currentTime + 1.2);
+    src.connect(g); g.connect(ac.destination); src.start(); cur = { src, g };
+  }).catch(() => { if (my === req) now = null; });
+}
+export const musicState = () => ({ want, now, playing: !!cur });
 export function suspendAudio() { if (ac && ac.state === 'running') ac.suspend(); }
 export function resumeAudio() { if (ac && ac.state === 'suspended') ac.resume(); }
 
