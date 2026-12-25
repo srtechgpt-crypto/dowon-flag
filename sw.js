@@ -1,12 +1,12 @@
 // 도원의 깃발 — 오프라인 저장. 배포마다 CACHE 이름(=js/ui.js VERSION)을 꼭 올린다.
 // 새 버전은 받아 두고 첫 화면일 때만 새로고침(전투 중엔 안 바뀜). 지우는 캐시는 이 앱 경로의 srsg- 것만.
 const PREFIX = 'srsg-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + '2.8.0';
+const CACHE = PREFIX + '2.9.0';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/ui.js', 'js/core.js', 'js/rules.js', 'js/field.js', 'js/ai.js',
-  'js/battle.js', 'js/view.js', 'js/audio.js', 'js/data/units.js',
+  'js/battle.js', 'js/view.js', 'js/look.js', 'js/audio.js', 'js/data/units.js',
   'js/data/items.js', 'js/data/battles.js', 'js/data/meets.js', 'js/data/story.js', 'js/data/themes.js', 'js/data/weather.js', 'js/data/story2.js', 'js/data/wei.js', 'js/data/towns.js', 'js/townwalk.js', 'js/townview.js', 'js/data/towntalk.js',
   'img/bg_camp.jpg', 'img/bg_castle.jpg', 'img/bg_field.jpg', 'img/bg_night.jpg', 'img/bg_palace.jpg',
   'img/bg_pass.jpg', 'img/bg_title.jpg', 'img/bg_village.jpg', 'img/f_caocao.png', 'img/f_chengong.png',
@@ -34,6 +34,28 @@ const FILES = [
   'img/t_ship.png', 'img/p_zhugeliang.png', 'img/p_huangzhong.png', 'img/p_weiyan.png', 'img/p_bianxi.png', 'img/p_caoren.png', 'img/p_zhangliao.png', 'img/p_zhaofan.png', 'img/p_hanxuan.png',
   'img/f_zhugeliang.png', 'img/f_huangzhong.png', 'img/f_weiyan.png', 'img/f_bianxi.png', 'img/f_caoren.png', 'img/f_zhangliao.png', 'img/f_zhaofan.png', 'img/f_hanxuan.png', 'img/f_zhouyu.png', 'img/f_simahui.png',
   'img/i_sword3.png', 'img/i_spear3.png', 'img/i_bow3.png', 'img/i_armor4.png',
+  // v2.9 동작 그림판·이음 땅
+  'img/m_liubei.png', 'img/m_caopi.png', 'img/m_lord2.png', 'img/m_guanyu.png', 'img/m_zhangfei.png', 'img/m_jianyong.png', 'img/m_zhaoyun.png', 'img/m_taishici.png',
+  'img/m_sunqian.png', 'img/m_mizhu.png', 'img/m_gongsun.png', 'img/m_caocao.png', 'img/m_rebelboss.png', 'img/m_huaxiong.png', 'img/m_lubu.png', 'img/m_guanhai.png',
+  'img/m_jiling.png', 'img/m_chengong.png', 'img/m_gaoshun.png', 'img/m_liudai.png', 'img/m_wangzhong.png', 'img/m_xiahoudun.png', 'img/m_rebel.png', 'img/m_rebelA.png',
+  'img/m_inf.png', 'img/m_inf2.png', 'img/m_cav.png', 'img/m_cav2.png', 'img/m_arc.png', 'img/m_arc2.png', 'img/m_str.png', 'img/m_mifang.png',
+  'img/m_vol_inf.png', 'img/m_vol_arc.png', 'img/m_vol_cav.png', 'img/m_inf3.png', 'img/m_cav3.png', 'img/m_arc3.png', 'img/m_lord3.png', 'img/m_car.png',
+  'img/m_car2.png', 'img/m_car3.png', 'img/m_sor.png', 'img/m_sor2.png', 'img/m_sor3.png', 'img/m_str2.png', 'img/m_str3.png', 'img/m_vol_car.png',
+  'img/m_vol_sor.png', 'img/m_zhugeliang.png', 'img/m_huangzhong.png', 'img/m_weiyan.png', 'img/m_bianxi.png', 'img/m_caoren.png', 'img/m_zhangliao.png', 'img/m_zhaofan.png',
+  'img/m_hanxuan.png', 'img/m_pangtong.png', 'img/m_machao.png', 'img/m_fazheng.png', 'img/m_zhangren.png', 'img/m_xiahouyuan.png', 'img/m_zhanghe.png', 'img/m_yujin.png',
+  'img/m_pangde.png', 'img/m_guanxing.png', 'img/m_zhangbao.png', 'img/m_xuhuang.png', 'img/m_lvmeng.png', 'img/m_zhuran.png', 'img/m_handang.png', 'img/m_luxun.png',
+  'img/m_menghuo.png', 'img/m_zhurong.png', 'img/m_wutugu.png', 'img/m_tengjia.png', 'img/m_manbing.png', 'img/m_jiangwei.png', 'img/m_wangping.png', 'img/m_madai.png',
+  'img/m_simayi.png', 'img/m_xiahoumao.png', 'img/m_haozhao.png', 'img/m_caozhen.png', 'img/m_guanping.png', 'img/m_zhoucang.png', 'img/m_liaohua.png', 'img/m_maliang.png',
+  'img/m_chendao.png', 'img/m_yanyan.png', 'img/m_wuyi.png', 'img/m_dengzhi.png', 'img/m_zhangyi.png', 'img/m_mazhong.png', 'img/m_housheng.png', 'img/m_weixu.png',
+  'img/m_songxian.png', 'img/m_kongxiu.png', 'img/m_qinqi.png', 'img/m_xuchu.png', 'img/m_caiyang.png', 'img/m_lidian.png', 'img/m_xiahouen.png', 'img/m_zhangyun.png',
+  'img/m_chenying.png', 'img/m_baolong.png', 'img/m_lengbao.png', 'img/m_wulan.png', 'img/m_leitong.png', 'img/m_liyan.png', 'img/m_huangquan.png', 'img/m_mengda.png',
+  'img/m_xiahoude.png', 'img/m_liyi.png', 'img/m_xiejing.png', 'img/m_jinhuan.png', 'img/m_hande.png', 'img/m_wangshuang.png', 'img/l_grass.png', 'img/l_road.png',
+  'img/l_forest.png', 'img/l_village1.png', 'img/l_village2.png', 'img/l_mount1.png', 'img/l_mount2.png', 'img/l_water.png', 'img/l_stone.png', 'img/l_swamp.png',
+  'img/l_grass_autumn.png', 'img/l_road_autumn.png', 'img/l_forest_autumn.png', 'img/l_village1_autumn.png', 'img/l_village2_autumn.png', 'img/l_mount1_autumn.png', 'img/l_mount2_autumn.png', 'img/l_water_autumn.png',
+  'img/l_stone_autumn.png', 'img/l_grass_snow.png', 'img/l_road_snow.png', 'img/l_forest_snow.png', 'img/l_village1_snow.png', 'img/l_village2_snow.png', 'img/l_mount1_snow.png', 'img/l_mount2_snow.png',
+  'img/l_water_snow.png', 'img/l_stone_snow.png', 'img/l_grass_dry.png', 'img/l_road_dry.png', 'img/l_forest_dry.png', 'img/l_village1_dry.png', 'img/l_village2_dry.png', 'img/l_mount1_dry.png',
+  'img/l_mount2_dry.png', 'img/l_water_dry.png', 'img/l_stone_dry.png', 'img/l_grass_jungle.png', 'img/l_road_jungle.png', 'img/l_forest_jungle.png', 'img/l_village1_jungle.png', 'img/l_village2_jungle.png',
+  'img/l_mount1_jungle.png', 'img/l_mount2_jungle.png', 'img/l_water_jungle.png', 'img/l_stone_jungle.png', 'img/l_swamp_jungle.png',
   // v1.6 3부
   'img/p_pangtong.png', 'img/p_machao.png', 'img/p_fazheng.png', 'img/p_zhangren.png', 'img/p_xiahouyuan.png', 'img/p_zhanghe.png', 'img/p_yujin.png', 'img/p_pangde.png',
   'img/f_pangtong.png', 'img/f_machao.png', 'img/f_fazheng.png', 'img/f_zhangren.png', 'img/f_xiahouyuan.png', 'img/f_zhanghe.png', 'img/f_yujin.png', 'img/f_pangde.png', 'img/f_liuzhang.png', 'img/f_yangxiu.png',

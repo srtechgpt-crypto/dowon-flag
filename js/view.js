@@ -8,6 +8,7 @@ import { OFFICERS, SOLDIERS, CLASSES, MAX_LV } from './data/units.js';
 import { ITEMS } from './data/items.js';
 import { raining, isPool, nextFires, simulate, watchHurt, DIRS, DIR_NAME, DIR_ARROW, dirTo, inSquare, hasKeg, onFire } from './field.js';
 
+import { MOTION_KEYS, motionFile, sheetOk, frameOf, CELL, FOOT, LOOK_FILES, landFile, deck, needFiles, lookable, lookMap } from './look.js';
 export const W = 960, H = 540, TOP = 40;
 const $ = (id) => document.getElementById(id);
 const proto = (u) => OFFICERS[u.key] || SOLDIERS[u.key];
@@ -103,7 +104,7 @@ export const PIXEL_KEYS = ['liubei', 'caopi', 'lord2', 'guanyu', 'zhangfei', 'ji
 // 병과 표(지도·장수 화면): 갈래 글자 + 단계 별
 export const CLS_MARK = { lord: '군', inf: '보', cav: '기', car: '차', arc: '궁', str: '책', sor: '술', ban: '적' };
 export const stars = (cls) => '★'.repeat(CLASSES[cls] ? CLASSES[cls].tier : 1);
-export const PIXEL_FILES = ['img/o_keg.png', ...TILE_FILES, ...THEME_FILES, ...PIXEL_KEYS.map((k) => `img/p_${k}.png`)];
+export const PIXEL_FILES = ['img/o_keg.png', ...MOTION_KEYS.map(motionFile), ...LOOK_FILES, ...TILE_FILES, ...THEME_FILES, ...PIXEL_KEYS.map((k) => `img/p_${k}.png`)];
 const ROADLIKE = 'rbgcv';
 export function cellTiles(st, x, y) {
   const ch = st.map[y][x], alt = (x + y) % 2 ? 2 : 1;
@@ -189,7 +190,8 @@ export class BattleView {
     this.cv = canvas; this.g = canvas.getContext('2d'); this.h = hooks;
     this.st = st; this.ds = clone(st);              // st = 규칙 상태, ds = 보이는 상태(움직임 보여 주는 중엔 늦게 따라옴)
     const Wn = st.map[0].length, Hn = st.map.length;
-    this.T = Math.round(Math.max(48, Math.min(72, Math.min(W / Wn, (H - TOP) / Hn))));
+    this.look = lookable(st.map);                     // v2.9: 새 땅·동작·대결 무대(모르는 지형 글자가 있으면 예전 방식)
+    this.T = Math.round(Math.max(48, Math.min(72, Math.min(W / Wn, (H - TOP) / (Hn + (this.look ? 0.45 : 0))))));   // 첫 줄 머리가 위쪽 막대에 안 가리게
     this.mapW = Wn * this.T; this.mapH = Hn * this.T;
     this.cells = Wn * Hn;
     this.remap();
@@ -206,13 +208,15 @@ export class BattleView {
 
   // 지도 그림은 이 화면이 가진다. 도트 타일이 더 읽힐 때마다 다시 그림(다 그렸으면 멈춤)
   remap(map = this.st.map) {                     // ⑦ v1.6 #4: 재생 중에는 그 사건까지의 지도(d.map)
+    this.mapNow = map; this.big = null;
+    if (this.look && lookable(map)) { const mx = Math.max(1, Math.ceil((W - this.mapW) / 2 / this.T)); this.big = lookMap(drawMap(map), this.T, (src) => this.h.img(src), mx, 2, this.h.theme); }
     const m = mapImage({ map }, this.T, (src) => this.h.img(src), true, this.h.theme);
     this.img = m.c; this.mapDone = m.done;
   }
   clampCam() {
     const vw = W, vh = H - TOP;
     this.cam.x = this.mapW <= vw ? -(vw - this.mapW) / 2 : Math.max(0, Math.min(this.mapW - vw, this.cam.x));
-    this.cam.y = this.mapH <= vh ? -(vh - this.mapH) / 2 : Math.max(0, Math.min(this.mapH - vh, this.cam.y));
+    this.cam.y = this.mapH <= vh ? -(vh - this.mapH) * (this.look ? 0.85 : 0.5) : Math.max(this.look ? -Math.round(this.T * 0.45) : 0, Math.min(this.mapH - vh, this.cam.y));
   }
   centerOn(x, y) { this.cam.x = x * this.T + this.T / 2 - W / 2; this.cam.y = y * this.T + this.T / 2 - (H - TOP) / 2; this.clampCam(); }
   toScreen(x, y) { return [x * this.T - this.cam.x, y * this.T - this.cam.y + TOP]; }
@@ -229,7 +233,9 @@ export class BattleView {
       if (have !== this.tilesHave) { this.tilesHave = have; this.remap(this.ds && this.ds.map ? this.ds.map : this.st.map); }
     }
     g.fillStyle = '#2b2420'; g.fillRect(0, 0, W, H);
-    g.drawImage(this.img, -this.cam.x, TOP - this.cam.y);
+    if (this.look && !this.big && (this.bigAt = (this.bigAt || 0) + dt) > 300 && needFiles(this.mapNow, this.h.theme).every((f) => this.h.img(f))) { this.bigAt = 0; if (lookable(this.mapNow)) this.remap(this.mapNow); }
+    if (this.big) g.drawImage(this.big.c, Math.round(-this.cam.x) - this.big.ox, Math.round(TOP - this.cam.y) - this.big.oy);
+    else g.drawImage(this.img, -this.cam.x, TOP - this.cam.y);
     const st = this.ds;
     this.drawField(st);
     // 탈출 깃발
@@ -266,7 +272,7 @@ export class BattleView {
       const t = byUid(st, d.b);
       if (!t || t.out || t.side !== 'e' || seen.has(d.b) || !(d.a === 'any' || here.has(d.a))) continue;
       seen.add(d.b);
-      const w = word.length * 12 + 10, x = (t.ax ?? t.x) * T - this.cam.x + T / 2, y = (t.ay ?? t.y) * T - this.cam.y + TOP - 10 + Math.sin(this.t * 3) * 1.5;
+      const w = word.length * 12 + 10, x = (t.ax ?? t.x) * T - this.cam.x + T / 2, y = Math.max(this.look ? TOP + 13 : -99, (t.ay ?? t.y) * T - this.cam.y + TOP - 10) + Math.sin(this.t * 3) * 1.5;
       g.save(); g.fillStyle = col; g.strokeStyle = '#ffe9b0'; g.lineWidth = 1.5;
       g.beginPath(); g.roundRect(x - w / 2, y - 9, w, 18, 5); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.font = '800 12px Pretendard, "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x, y + 0.5);
@@ -339,6 +345,8 @@ export class BattleView {
     const g = this.g; g.fillStyle = '#3b2c22'; g.fillRect(x - 2, y - T * 0.8, 3, T * 0.8);
     g.fillStyle = color; g.beginPath(); g.moveTo(x + 1, y - T * 0.8); g.lineTo(x + T * 0.4, y - T * 0.68); g.lineTo(x + 1, y - T * 0.55); g.closePath(); g.fill();
   }
+  // v2.9 동작 그림
+  motion(u) { return this.look ? motionFile(spriteKey(u)) : null; }
   drawUnit(u) {
     const g = this.g, T = this.T;
     const px = u.ax ?? u.x, py = u.ay ?? u.y;
@@ -347,6 +355,7 @@ export class BattleView {
     g.save();
     if (u.out) g.globalAlpha = Math.max(0, u.fade || 0);
     else if (u.appear > 0) g.globalAlpha = Math.max(0, 1 - u.appear);
+    if (this.look) { g.fillStyle = 'rgba(12,30,14,0.38)'; g.beginPath(); g.ellipse(sx + T * 0.54, sy + T * 0.9, T * 0.42, T * 0.13, 0, 0, Math.PI * 2); g.fill(); }
     // 바닥 원(편 색)
     g.fillStyle = sideCol; g.globalAlpha *= 0.85;
     g.beginPath(); g.ellipse(sx + T / 2, sy + T * 0.86, T * 0.36, T * 0.12, 0, 0, Math.PI * 2); g.fill();
@@ -354,17 +363,19 @@ export class BattleView {
     const key = spriteKey(u);
     const pix = this.h.img(`img/p_${key}.png`);
     const im = pix || this.h.img(`img/u_${key}.png`);
+    const mf = this.motion(u), sheet0 = mf && this.h.img(mf), sheet = sheetOk(sheet0) ? sheet0 : null, face = u.act && u.act.face && frameOf(u.act, this.t) ? u.act.face : u.side === 'e' ? -1 : 1;
     const done = u.done && u.side === 'p' && this.ds.phase === 'p';
     if (done) g.filter = 'grayscale(0.85) brightness(0.9)';
-    if (im) {
+    if (im || sheet) {
       // 도트(48×48, 발끝 맨 아래 줄): 배율 T/32, 발을 칸 아래쪽에. 옛 그림: 높이 T*1.18
-      const hgt = pix ? 48 * T / 32 : T * 1.18, wid = pix ? hgt : im.width * hgt / im.height;
+      const hgt = pix || !im ? 48 * T / 32 : T * 1.18, wid = pix || !im ? hgt : im.width * hgt / im.height;
       const foot = pix ? T * 0.94 : T * 0.9;
       const bob = u.side === this.ds.phase && !u.done ? Math.sin(this.t * 4 + px) * (pix ? 1.5 : 1.2) : 0;
       g.save();
       g.imageSmoothingEnabled = !pix;
-      if (u.side === 'e') { g.translate(sx + T / 2, 0); g.scale(-1, 1); g.translate(-(sx + T / 2), 0); }
-      g.drawImage(im, Math.round(sx + T / 2 - wid / 2), Math.round(sy + foot - hgt + (pix ? Math.round(bob) : bob)), wid, hgt);
+      if (face < 0) { g.translate(sx + T / 2, 0); g.scale(-1, 1); g.translate(-(sx + T / 2), 0); }
+      if (sheet) { const f = frameOf(u.act, this.t), z = T / 32; g.imageSmoothingEnabled = false; g.drawImage(sheet, f * CELL, 0, CELL, CELL, Math.round(sx + T / 2 - CELL / 2 * z), Math.round(sy + T * 0.94 - FOOT * z + (f ? 0 : Math.round(bob))), CELL * z, CELL * z); }
+      else g.drawImage(im, Math.round(sx + T / 2 - wid / 2), Math.round(sy + foot - hgt + (pix ? Math.round(bob) : bob)), wid, hgt);
       g.restore();
     } else {
       g.fillStyle = sideCol; g.beginPath(); g.arc(sx + T / 2, sy + T / 2, T * 0.34, 0, Math.PI * 2); g.fill();
@@ -376,12 +387,12 @@ export class BattleView {
     // 병과 표(왼쪽 위 작은 깃발: 갈래 글자, 단계만큼 점) — 이름 있는 장수는 그림이 안 바뀌어 이것으로 단계를 봄
     const C = CLASSES[u.cls];
     if (C) {
-      const bx = sx + 1, by = sy + 1, bw = Math.round(T * 0.34), bh = Math.round(T * 0.3);
+      const bw = Math.round(T * (this.look ? 0.27 : 0.34)), bh = Math.round(T * (this.look ? 0.25 : 0.3)), bx = sx + 1, by = this.look ? sy + T - bh - 5 : sy + 1;
       g.fillStyle = sideCol; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#f3e6c8'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
       g.fillStyle = '#fff'; g.font = `800 ${Math.round(T * 0.2)}px Pretendard, "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(CLS_MARK[C.root] || '', bx + bw / 2, by + bh / 2 + 1);
       g.fillStyle = '#ffd54a';
-      for (let i = 0; i < C.tier; i++) g.fillRect(bx + 2 + i * 4, by + bh + 1, 3, 3);
+      for (let i = 0; i < C.tier; i++) g.fillRect(bx + 2 + i * 4, this.look ? by - 4 : by + bh + 1, 3, 3);
     }
     // 상태 표시(오른쪽 위): 철벽 방패·고무 불꽃·혼란 별
     const fx = u.fx || {}, icons = [fx.guard && ['盾', '#5b8fd0'], fx.atk && ['勇', '#d07a2f'], fx.confuse && ['?', '#9a5bd0'], fx.watch && ['경', '#b3261e'], (fx.shock || fx.slow) && ['감', '#c9a21a'], fx.arrow && ['봉', '#d0572f'], !u.out && inSquare(this.ds, u) && ['방', '#3f7d6b']].filter(Boolean);
@@ -400,10 +411,10 @@ export class BattleView {
     const sx = px * T - this.cam.x, sy = py * T - this.cam.y + TOP;
     // 체력 막대
     {
-      const max = statsOf(u).hp, w = T * 0.8;
-      g.fillStyle = 'rgba(30,24,20,0.75)'; g.fillRect(sx + T * 0.1, sy + T - 7, w, 6);
+      const max = statsOf(u).hp, x0 = this.look ? T * 0.3 : T * 0.1, w = this.look ? T * 0.66 : T * 0.8;
+      g.fillStyle = 'rgba(30,24,20,0.75)'; g.fillRect(sx + x0, sy + T - 7, w, 6);
       g.fillStyle = u.side === 'e' ? '#d9533f' : u.side === 'a' ? '#6aa67a' : '#5aa0d8';
-      g.fillRect(sx + T * 0.1 + 1, sy + T - 6, (w - 2) * Math.max(0, u.hp) / max, 4);
+      g.fillRect(sx + x0 + 1, sy + T - 6, (w - 2) * Math.max(0, u.hp) / max, 4);
     }
     if (u.boss && !u.out) this.flag(sx + T * 0.86, sy + T * 0.5, T * 0.6, '#a8322b');
   }
@@ -806,17 +817,21 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
         const m = byUid(d, e.uid);
         if (e.forced && m.fx) delete m.fx.arrow;
         this.followIfFar(e.to[0], e.to[1]);
-        const steps = 10;
+        // v2.9: 멀리 갈수록 걷는 시간을 늘려 걸음이 보이게(동작 그림이 있는 장수만). 밀려나는 것은 맞는 동작
+        const far = Math.abs(e.to[0] - e.from[0]) + Math.abs(e.to[1] - e.from[1]), can = !!this.motion(m), steps = can && !e.forced ? Math.max(10, Math.min(30, far * 6)) : 10, dirX = Math.sign(e.to[0] - e.from[0]);
+        if (can) m.act = e.forced ? { k: 'hit', t0: this.t } : { k: 'walk', t0: this.t, face: dirX };
         for (let k = 1; k <= steps; k++) { m.ax = e.from[0] + (e.to[0] - e.from[0]) * k / steps; m.ay = e.from[1] + (e.to[1] - e.from[1]) * k / steps; await sleep(18); }
-        m.x = e.to[0]; m.y = e.to[1]; delete m.ax; delete m.ay;
+        m.x = e.to[0]; m.y = e.to[1]; delete m.ax; delete m.ay; if (m.act && m.act.k === 'walk') delete m.act;
       } else if (e.k === 'hit' || e.k === 'fire') {
         const t = byUid(d, e.to), f = byUid(d, e.from);
         this.followIfFar(t.x, t.y);
-        this.h.sfx(e.k === 'fire' ? 'fire' : e.counter ? 'hit2' : 'hit');
+        const snd = () => this.h.sfx(e.k === 'fire' ? 'fire' : e.counter ? 'hit2' : 'hit'), act = !!f && e.k === 'hit' && !!this.motion(f);
+        const word = async () => { if (e.counter) this.pop(f, '반격!', '#ffd34d', 22); if (e.tag) { this.pop(f, e.tag === 'watch' ? '경계! 받아치기' : '협공!', '#ffd34d', 24); await sleep(480); } };
+        if (act) await word(); else snd();         // ⑦ v2.9 #1: 동작이 있으면 말 → 휘두름 → 닿는 순간 소리·숫자·맞는 동작을 함께
+        if (act) { f.act = { k: 'atk', t0: this.t, wind: 0.2, face: Math.sign(t.x - f.x) }; await sleep(90); }
         if (f && e.k === 'hit') { f.ax = f.x + Math.sign(t.x - f.x) * 0.2; f.ay = f.y + Math.sign(t.y - f.y) * 0.2; await sleep(110); delete f.ax; delete f.ay; }
-        if (e.counter) this.pop(f, '반격!', '#ffd34d', 22);
-        if (e.tag) { this.pop(f, e.tag === 'watch' ? '경계! 받아치기' : '협공!', '#ffd34d', 24); await sleep(480); }
-        t.hp = Math.max(0, t.hp - e.n); t.hit = 1;
+        if (act) snd(); else await word();
+        t.hp = Math.max(0, t.hp - e.n); t.hit = 1; if (this.motion(t)) t.act = { k: 'hit', t0: this.t, face: f ? Math.sign(f.x - t.x) : 0 };
         this.pop(t, `-${e.n}`, e.k === 'fire' ? '#ff9a3c' : '#ff5a4a');
         for (let k = 0; k < 6; k++) { t.hit -= 0.17; await sleep(40); }
         t.hit = 0;
@@ -918,7 +933,7 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
     const left = A.side === 'e' ? D : A, right = left === A ? D : A;
     const tileOf = (u) => cellTiles(d, u.x, u.y)[0];
     this.duelSt = {
-      A: clone(A), D: clone(D), left: left.uid, h, back, k, t: 0, total: (back ? 1.6 : 1.0) * k,
+      A: clone(A), D: clone(D), left: left.uid, h, back, k, t: 0, total: (this.look ? (back ? 2.0 : 1.25) : back ? 1.6 : 1.0) * k,
       outD: seq.some((x) => (x.k === 'out' || x.k === 'leave') && x.uid === D.uid), outA: seq.some((x) => (x.k === 'out' || x.k === 'leave') && x.uid === A.uid),
       ranged: dist(A.x, A.y, D.x, D.y) > 1, backRanged: back && dist(A.x, A.y, D.x, D.y) > 1,
       tiles: { [left.uid]: tileOf(left), [right.uid]: tileOf(right) }, sounds: new Set(),
@@ -936,12 +951,12 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
     const S = this.duelSt, g = this.g;
     S.t += dt / 1000;
     const k = S.k, t = S.t / k;                     // t: 1배 속도 기준 시간
-    const once = (key, at, fn) => { if (t >= at && !S.sounds.has(key)) { S.sounds.add(key); fn(); } };
-    const hit1 = 0.25, hit2 = 0.95;
+    const once = (key, at, fn) => { if (t >= at && !S.sounds.has(key)) { S.sounds.add(key); if (t - at < 0.3) fn(); } };   // ⑦ v2.9 #2: 눌러서 건너뛰면 지나친 소리는 안 냄
+    const hit1 = this.look ? 0.45 : 0.25, hit2 = this.look ? 1.2 : 0.95, out1 = hit1 + 0.25, out2 = hit2 + 0.25;   // 초(1배 기준). 전체 길이와 함께 k배
     once('h1', hit1, () => this.h.sfx('hit'));
     if (S.back) once('h2', hit2, () => this.h.sfx('hit2'));
-    if (S.outD) once('o1', 0.5, () => this.h.sfx('out'));
-    if (S.outA) once('o2', 1.2, () => this.h.sfx('out'));
+    if (S.outD) once('o1', out1, () => this.h.sfx('out'));
+    if (S.outA) once('o2', out2, () => this.h.sfx('out'));
     // 바탕: 지도를 어둡게 + 가운데 지형 띠
     g.save();
     g.fillStyle = 'rgba(12,10,8,0.82)'; g.fillRect(0, 0, W, H);
@@ -952,6 +967,8 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
       for (const y of [216, 312]) { if (im) g.drawImage(im, x, y, 96, 96); else { g.fillStyle = '#6f8a4e'; g.fillRect(x, y, 96, 96); } }
     }
     g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 216, W, 192);
+    const bg = this.look && this.h.bg && this.h.img(this.h.bg), gr = this.look && this.h.img(landFile('grass', this.h.theme));
+    if (bg && gr) this.duelStage(bg, gr, S.tiles[L.uid], S.tiles[Rt.uid]);
     g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(0, 0, W, 112); g.fillRect(0, 432, W, 108);
     // 이름·체력 막대
     const hpNow = (u) => {
@@ -981,10 +998,19 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
       if (isA && !S.ranged) x += dir * 250 * lunge(hit1 - 0.2);
       if (!isA && S.back && !S.backRanged) x += dir * 250 * lunge(hit2 - 0.2);
       x += isA ? shake(hit2) : shake(hit1);
-      const alpha = isA ? fade(S.outA, 1.2) : fade(S.outD, 0.5);
+      const alpha = isA ? fade(S.outA, out2) : fade(S.outD, out1);
+      const mf = this.motion(u), sheet = mf && this.h.img(mf);
       const im = this.h.img(`img/p_${spriteKey(u)}.png`);
       g.save(); g.globalAlpha = alpha;
-      if (im) {
+      if (this.look) g.fillStyle = 'rgba(10,20,10,0.35)', g.beginPath(), g.ellipse(x + 96, 384, 74, 13, 0, 0, Math.PI * 2), g.fill();
+      if (sheetOk(sheet)) {
+        // 치는 쪽: 때리는 순간(칸 10)이 hit 시각에 오게. 맞는 쪽: 그 시각부터 맞기
+        const WIND = 0.32, my = isA ? hit1 : S.back ? hit2 : null, hurt = isA ? (S.back ? hit2 : null) : hit1;
+        let f = my !== null ? frameOf({ k: 'atk', t0: my - WIND, wind: WIND }, t) : 0;
+        if (!f && hurt !== null) f = frameOf({ k: 'hit', t0: hurt }, t);
+        if (flip) { g.translate(x + 96, 0); g.scale(-1, 1); g.translate(-(x + 96), 0); }
+        g.drawImage(sheet, f * CELL, 0, CELL, CELL, x + 96 - CELL * 2, 388 - FOOT * 4, CELL * 4, CELL * 4);
+      } else if (im) {
         if (flip) { g.translate(x + 192, 196); g.scale(-1, 1); g.drawImage(im, 0, 0, 192, 192); }
         else g.drawImage(im, x, 196, 192, 192);
       } else { g.fillStyle = u.side === 'e' ? '#a8322b' : '#355f8a'; g.fillRect(x + 50, 240, 90, 140); }
@@ -992,6 +1018,18 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
     };
     const LX = 150, RX = 618;
     draw1(L, LX, false); draw1(Rt, RX, true);
+    // 베는 자국(맞붙어 칠 때): 맞는 쪽 몸을 가르는 초승달
+    const slash = (victim, s) => {
+      if (t < s - 0.02 || t > s + 0.2) return;
+      const q = Math.min(1, (t - s + 0.02) / 0.09), a = 1 - Math.max(0, (t - s - 0.05) / 0.15), left = victim === L, cx = (left ? LX : RX) + 96, dir = left ? -1 : 1;
+      g.save(); g.translate(cx, 300); g.scale(dir, 1); g.rotate(-0.35); g.globalAlpha = Math.max(0, a);
+      for (const [r1, r2, col] of [[104, 60, 'rgba(255,214,120,0.75)'], [100, 74, '#fffdf2']]) { const e0 = -1.25, e1 = e0 + 2.5 * q; g.fillStyle = col; g.beginPath(); g.ellipse(-30, 0, r1, r1, 0, e0, e1); g.ellipse(-46, 0, r2 + 20, r2 + 20, 0, e1, e0, true); g.closePath(); g.fill(); }
+      g.restore();
+      for (let i = 0; i < 9; i++) { const an = i * 0.7 + 0.3, d = 20 + (t - s + 0.02) * (260 + i * 30); g.fillStyle = i % 2 ? '#ffe08a' : '#fff'; g.globalAlpha = Math.max(0, a); g.fillRect(Math.round((cx + Math.cos(an) * d) / 4) * 4, Math.round((296 + Math.sin(an) * d * 0.7) / 4) * 4, 8, 8); }
+      g.globalAlpha = 1;
+    };
+    if (this.look && !S.ranged) slash(S.D.uid === L.uid ? L : Rt, hit1);
+    if (this.look && S.back && !S.backRanged) slash(S.A.uid === L.uid ? L : Rt, hit2);
     // 화살(활로 칠 때)
     const arrow = (from, to, s) => {
       if (t < s || t > s + 0.22) return;
@@ -1011,18 +1049,32 @@ ${isRattan(t) ? '<div class="fcRow"><b style="color:#8a5a1f">등갑: 물리 공�
     num(S.D, S.h.n, hit1, '#a8322b');
     if (S.back) {
       num(S.A, S.back.n, hit2, '#355f8a');
-      if (t > 0.55 && t < 1.15) {
+      if (t > out1 + 0.05 && t < hit2 + 0.2) {
         const cx = (S.D.uid === L.uid ? LX : RX) + 96;
         g.font = '900 46px Pretendard, "Malgun Gothic", sans-serif'; g.textAlign = 'center';
         g.lineWidth = 7; g.strokeStyle = '#2b2420'; g.strokeText('반격!', cx, 478); g.fillStyle = '#ffd34d'; g.fillText('반격!', cx, 478);
       }
     }
-    if (S.outD && t > 0.5) this.duelLabel('퇴각', (S.D.uid === L.uid ? LX : RX) + 96);
-    if (S.outA && t > 1.2) this.duelLabel('퇴각', (S.A.uid === L.uid ? LX : RX) + 96);
+    if (S.outD && t > out1) this.duelLabel('퇴각', (S.D.uid === L.uid ? LX : RX) + 96);
+    if (S.outA && t > out2) this.duelLabel('퇴각', (S.A.uid === L.uid ? LX : RX) + 96);
     g.font = '600 16px Pretendard, "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#cbbfae';
     g.fillText('화면을 누르면 넘어가요 · ≡ 메뉴에서 끌 수 있어요', W / 2, 524);
     g.restore();
     if (S.t >= S.total && S.done) { const f = S.done; S.done = null; f(); }
+  }
+  // v2.9 대결 무대: 그 전투의 수묵화 배경 + 풀밭 바닥
+  duelStage(bg, gr, tl, tr) {
+    const g = this.g, y0 = 112, y1 = 432, gy = 338;
+    g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip();
+    g.imageSmoothingEnabled = true; const s = W / bg.width; g.drawImage(bg, 0, y0 - 60, W, bg.height * s);
+    g.fillStyle = 'rgba(40,30,20,0.18)'; g.fillRect(0, y0, W, gy - y0);
+    g.imageSmoothingEnabled = false; for (let x = 0; x < W; x += 96) {
+      const n = x < W / 2 ? tl : tr, l = ['stone', 'gate', 'wall'].includes(n) ? 'stone' : n === 'swamp' ? 'swamp' : null, sheet = l && this.h.img(landFile(l, this.h.theme));
+      if (n === 'ship') deck(g, x, gy, x / 96, 0, 3); else if (sheet) g.drawImage(sheet, 15 * 32, 0, 32, 32, x, gy, 96, 96); else g.drawImage(gr, x, gy, 96, 96);
+    }
+    g.fillStyle = 'rgba(74,56,34,0.40)'; g.fillRect(0, gy, W, y1 - gy);   // 바닥을 배경 그림의 흐린 빛에 맞춤
+    const sh = g.createLinearGradient(0, gy - 26, 0, gy + 50); sh.addColorStop(0, 'rgba(20,40,20,0)'); sh.addColorStop(0.34, 'rgba(20,40,20,0.55)'); sh.addColorStop(1, 'rgba(20,40,20,0)'); g.fillStyle = sh; g.fillRect(0, gy - 26, W, 76);
+    g.restore();
   }
   duelLabel(text, cx) {
     const g = this.g;

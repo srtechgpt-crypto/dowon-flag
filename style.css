@@ -137,7 +137,7 @@ button { font-family: var(--font); cursor: pointer; border: 0; color: inherit; }
 .lvup { color: var(--seal); font-weight: 900; }
 
 .saveFail { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); background: #fbe1dc; border: 2px solid var(--seal); border-radius: 10px; padding: 6px 12px; display: flex; gap: 10px; align-items: center; z-index: 30; font-weight: 700; }
-.toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(43,36,32,.92); color: #fff4e0; border-radius: 10px; padding: 10px 18px; font-size: 18px; z-index: 40; pointer-events: none; }
+.toast { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); background: rgba(43,36,32,.92); color: #fff4e0; border-radius: 10px; padding: 10px 18px; font-size: 18px; z-index: 40; pointer-events: none; }
 .rotate { display: none; position: fixed; inset: 0; background: #1d1814; color: #fff4e0; align-items: center; justify-content: center; text-align: center; font-size: 60px; z-index: 99; }
 .rotate p { font-size: 24px; }
 @media (orientation: portrait) and (max-width: 900px) { .rotate { display: flex; } }

@@ -18,7 +18,7 @@ import { TOWN_TALK, OFFICER_BASE, KEEPER } from './data/towntalk.js';
 import { TownView } from './townview.js';
 import { initAudio, sfx, setSound, suspendAudio, resumeAudio, music, setMusic, musicState } from './audio.js';
 
-export const VERSION = '2.8.0';
+export const VERSION = '2.9.0';
 const $ = (id) => document.getElementById(id);
 const stageEl = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -171,7 +171,7 @@ function img(src) {
   return e.ok ? e.im : null;
 }
 // 전투 도트 그림은 앱을 켤 때 미리 읽어 둔다(못 읽으면 다음에 다시 시도)
-for (const f of PIXEL_FILES) img(f);
+for (const f of PIXEL_FILES) if (!f.startsWith('img/m_')) img(f);   // 동작 그림판(118장)은 싸울 때 필요한 것만
 for (const f of TOWN_FILES) img(f);
 for (const f of ICON_FILES) img(f);
 
@@ -705,7 +705,7 @@ function openView(st) {
   const sl = slot(), B = curB(sl), tr = sl.step === 'train';
   const S = clone(st);
   view = new BattleView(cv, S, {
-    theme: themeOf(tr ? sl.train : sl.ch), img, sfx, toast, confirm: confirmBox, title: tr ? `훈련 · ${chNo(sl.train)}장 ${B.name}` : `${chNo(sl.ch)}장 ${B.name}`, goal: B.goal,
+    theme: themeOf(tr ? sl.train : sl.ch), bg: `img/bg_${B.bg}.jpg`, img, sfx, toast, confirm: confirmBox, title: tr ? `훈련 · ${chNo(sl.train)}장 ${B.name}` : `${chNo(sl.ch)}장 ${B.name}`, goal: B.goal,
     duel: () => save.duel !== false,
     who: (k) => ({ name: whoName(k), face: hasFace(k) ? FACE(k) : null }),
     save: (s) => {
