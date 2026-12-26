@@ -18,7 +18,7 @@ import { TOWN_TALK, OFFICER_BASE, KEEPER } from './data/towntalk.js';
 import { TownView } from './townview.js';
 import { initAudio, sfx, setSound, suspendAudio, resumeAudio, music, setMusic, musicState } from './audio.js';
 
-export const VERSION = '2.9.0';
+export const VERSION = '2.9.1';
 const $ = (id) => document.getElementById(id);
 const stageEl = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -39,8 +39,11 @@ function readSave() {
     if (!backupRaw(raw)) { readonly = true; later(() => toast('예전 기록을 보관하지 못해 이번에는 저장하지 않아요')); }
     else { backedRaw = raw; if (r.status === 'broken') later(() => toast('예전 기록이 깨져서 새로 시작해요(예전 것은 보관했어요)')); }
   }
+  // v2.9.1: 전투 규칙이 바뀌어 싸우던 판이 출전 준비로 돌아간 것을 알림
+  if (r.status === 'fixed' && lostBattle(raw)) later(() => toast('적의 세기가 바뀌어 싸우던 전투는 출전 준비부터 다시 해요'));
   if (r.status === 'newer') later(() => toast('새 버전 기록이라 이 앱에서는 저장하지 않아요'));
 }
+function lostBattle(raw) { try { return JSON.parse(raw).slots.some((p) => p && p.step === 'battle' && save.slots.some((q) => q && q.id === p.id && q.step !== 'battle')); } catch { return false; } }
 function later(fn) { setTimeout(fn, 600); }
 function failBar(msg) { saveFailed = true; showSaveBar(msg, pendingOps.length > 0); return 'fail'; }
 function writeOnce(op) {

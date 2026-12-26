@@ -1,7 +1,7 @@
 // 도원의 깃발 — 오프라인 저장. 배포마다 CACHE 이름(=js/ui.js VERSION)을 꼭 올린다.
 // 새 버전은 받아 두고 첫 화면일 때만 새로고침(전투 중엔 안 바뀜). 지우는 캐시는 이 앱 경로의 srsg- 것만.
 const PREFIX = 'srsg-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + '2.9.0';
+const CACHE = PREFIX + '2.9.1';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',

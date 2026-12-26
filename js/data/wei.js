@@ -35,7 +35,7 @@ export const WEI_BATTLES = [
     ],
     duels: [{ a: 'guanyu', b: 'caoren_w1', from: 3, say: [['caoren', '운장, 그대와는 끝까지 창을 맞대는구나.'], ['guanyu', '그대의 끈기는 인정한다. 허나 오늘은 길을 비켜라!']], end: '형님… 양양을 지키지 못했습니다…' },
       { a: 'zhangbao', b: 'lidian_w1', say: [['lidian', '어린 장수가 겁도 없이 앞장섰구나.'], ['zhangbao', '아버님의 장팔사모, 그 아들도 휘두를 줄 안다!']], end: '호랑이 새끼였구나…' }],
-    reward: { gold: 3200, items: { herb2: 3 } }, pow: 1.95,
+    reward: { gold: 3200, items: { herb2: 3 } }, pow: 1,
   },
   {
     id: 'w2', ver: 1, name: '신야 탈환', bg: 'field',
@@ -66,7 +66,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'huangzhong', b: 'xiahoudun_w2', from: 3, say: [['xiahoudun', '묘재의 원수가 제 발로 왔구나!'], ['huangzhong', '한쪽 눈으로도 내 화살이 보이느냐!']], end: '묘재야… 형이 원수를 갚지 못했다…' },
       { a: 'yanyan', b: 'xiahoude_w2', say: [['xiahoude', '늙은이들만 데리고 왔느냐!'], ['yanyan', '늙은이에게 지면 더 부끄러울 텐데 괜찮겠느냐?']], end: '이런 노인이 다 있나…' },
       { a: 'zhangfei', b: 'xiahoudun_w2', from: 3, say: [['xiahoudun', '장비! 술은 아직도 못 끊었느냐!'], ['zhangfei', '네놈을 꺾고 한 동이 마실 참이다!']], end: '큭… 말을 돌려라!' }],
-    reward: { gold: 3200, items: { herb2: 2, bean: 2 } }, pow: 1.6,
+    reward: { gold: 3200, items: { herb2: 2, bean: 2 } }, pow: 1,
   },
   {
     id: 'w3', ver: 1, name: '완성', bg: 'night',
@@ -97,7 +97,7 @@ export const WEI_BATTLES = [
     ],
     duels: [{ a: 'guanyu', b: 'xuhuang_w3', from: 3, say: [['xuhuang', '운장, 나랏일에 사사로운 정은 없네.'], ['guanyu', '그 말을 번성에서도 들었지. 이번에는 내가 이기겠네.']], end: '…과연 운장이로군. 물러가겠네.' }],
     persuade: [{ a: 'liubei', b: 'mengda_w3', say: [['liubei', '맹달, 운장을 구할 때 그대가 서쪽 문을 열었다 들었네.'], ['mengda', '그 일로 위나라에서도 저를 믿지 않습니다…'], ['liubei', '돌아오게. 지난 일은 묻지 않겠네.'], ['mengda', '주공…! 이 목숨, 다시 바치겠습니다!']] }],
-    reward: { gold: 3400, items: { herb2: 3 } }, pow: 1.75,
+    reward: { gold: 3400, items: { herb2: 3 } }, pow: 1,
   },
   {
     id: 'w4', ver: 1, name: '장안', bg: 'castle',
@@ -128,7 +128,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'zhangfei', b: 'zhanghe_w4', from: 4, say: [['zhanghe', '와구관의 빚을 오늘 갚아 주마!'], ['zhangfei', '하하! 빚을 더 늘려 주마!']], end: '또… 이 털보에게…' },
       { a: 'machao', b: 'zhanghe_w4', from: 4, say: [['zhanghe', '서량의 금마초가 유비의 개가 되었느냐!'], ['machao', '주인을 바로 찾았을 뿐이다. 창을 받아라!']], end: '서량의 창은… 여전하구나…' }],
     persuade: [{ a: 'zhugeliang', b: 'jiangwei_w4', say: [['zhugeliang', '그대의 진은 여덟 문 가운데 세 문을 비워 두었더군. 누구에게 배웠는가?'], ['jiangwei', '홀로 책을 읽어 익혔습니다. 허나 이곳에서는 아무도 제 말을 듣지 않습니다.'], ['zhugeliang', '내 평생 배운 것을 전할 사람을 찾고 있었네.'], ['jiangwei', '승상…! 저를 제자로 받아 주십시오!']] }],
-    reward: { gold: 3600, items: { herb2: 3, armor5: 1 } }, pow: 1.5,
+    reward: { gold: 3600, items: { herb2: 3, armor5: 1 } }, pow: 1,
   },
   {
     id: 'w5', ver: 1, name: '낙양', bg: 'castle',
@@ -160,7 +160,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'weiyan', b: 'wangshuang_w5', say: [['wangshuang', '유성추에 머리가 깨지고 싶으냐!'], ['weiyan', '무거운 것만 휘두르는 놈은 뒤가 비는 법이지.']], end: '뒤에서… 비겁한…' },
       { a: 'zhaoyun', b: 'caozhen_w5', from: 4, say: [['caozhen', '장판의 조자룡이라더니 머리가 다 세었구나!'], ['zhaoyun', '머리는 세어도 창끝은 세지 않는다!']], end: '이… 이 늙은 호랑이가…' },
       { a: 'jiangwei', b: 'simayi_w5', from: 5, say: [['simayi', '제갈량의 새 제자인가. 스승보다 성급하구나.'], ['jiangwei', '승상의 가르침을 창으로 보여 드리겠다!']], end: '젊은 용이 하나 더 있었군…' }],
-    reward: { gold: 3800, items: { herb2: 3, book: 1 } }, pow: 1.4,
+    reward: { gold: 3800, items: { herb2: 3, book: 1 } }, pow: 1,
   },
   {
     id: 'w6', ver: 1, name: '허창', bg: 'palace',
@@ -192,7 +192,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'machao', b: 'xuchu_w6', from: 4, say: [['xuchu', '동관에서 못다 한 싸움, 갑옷 벗고 마저 하자!'], ['machao', '호치! 이번에는 말이 아니라 네가 쓰러진다!']], end: '하… 시원하게 졌다…' },
       { a: 'guanxing', b: 'caopi_w6', say: [['caopi', '글도 칼도 천하 으뜸인 나를 네가?'], ['guanxing', '아버님의 청룡도 앞에서 글자랑은 접어 두어라!']], end: '업으로… 업으로 가자!' }],
     persuade: [{ a: 'guanyu', b: 'zhangliao_w6', say: [['guanyu', '하비의 산 위에서, 그대는 내게 살아서 의를 지키라 하였네.'], ['zhangliao', '…기억하네. 그때 그대가 세 가지를 청했지.'], ['guanyu', '이번에는 내가 청하네. 한나라의 백성을 위해 함께 가세.'], ['zhangliao', '승상의 은혜는 여기까지일세. 운장, 그대와 함께 가겠네.']] }],
-    reward: { gold: 4000, items: { herb2: 3, bean: 2 } }, pow: 1.55,
+    reward: { gold: 4000, items: { herb2: 3, bean: 2 } }, pow: 1,
   },
   {
     id: 'w7', ver: 1, name: '업성 밖', bg: 'field',
@@ -223,7 +223,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'zhaoyun', b: 'hande_w7', say: [['hande', '서량의 큰 도끼를 받아 보아라!'], ['zhaoyun', '도끼가 크면 빈틈도 크다.']], end: '아들들아… 물러나라…' },
       { a: 'weiyan', b: 'xiahoumao_w7', say: [['xiahoumao', '나는 부마다! 감히 칼을 겨누느냐!'], ['weiyan', '부마의 말은 얼마나 빠른지 보자!']], end: '사, 살려 다오!' },
       { a: 'guanyu', b: 'caiyang_w7', say: [['caiyang', '조카의 원수, 관우! 이날만 기다렸다!'], ['guanyu', '북소리 세 번이면 충분하다.']], end: '한 번… 울리기도 전에…' }],
-    reward: { gold: 4200, items: { herb2: 4 } }, pow: 1.4,
+    reward: { gold: 4200, items: { herb2: 4 } }, pow: 1,
   },
   {
     id: 'w8', ver: 1, name: '업성', bg: 'palace',
@@ -255,7 +255,7 @@ export const WEI_BATTLES = [
     duels: [{ a: 'liubei', b: 'caocao_w8', from: 5, say: [['caocao', '그대는 늘 졌으나 한 번도 꺾이지 않았지. 그것이 두려웠다.'], ['liubei', '나를 일으킨 것은 언제나 백성과 형제들이었네. 이제 칼을 놓게!']], end: '…내가 졌다. 천하는… 그대의 것이다.' },
       { a: 'guanyu', b: 'xiahoudun_w8', say: [['xiahoudun', '오관의 원한, 아직 식지 않았다!'], ['guanyu', '길을 막는 자는 그때도 지금도 하나다.']], end: '맹덕… 먼저 물러나네…' },
       { a: 'zhangfei', b: 'xuhuang_w8', say: [['xuhuang', '장판의 고함, 이 귀로 한 번 더 듣는구나.'], ['zhangfei', '원하면 몇 번이고 질러 주마!']], end: '고막이… 물러서라!' }],
-    reward: { gold: 8000, items: { herb2: 5 } }, pow: 1.5,
+    reward: { gold: 8000, items: { herb2: 5 } }, pow: 1,
   },
 ];
 
